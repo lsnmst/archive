@@ -8,7 +8,7 @@
   import bios from "./bios";
   import collection from "./collection.js";
 
-  let sortKey = "year";
+  let sortKey = null;
   let ascending = false;
   let search = "";
   let selectedType = "";
@@ -22,6 +22,60 @@
   let showCollectionPopup = false;
 
   let mounted = false;
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  const isFeatured = (d) => d.featured?.toLowerCase() === "yes";
+
+  function interleave(featured, others, minGap = 1, maxGap = 2) {
+    const out = [];
+    let f = 0,
+      o = 0;
+    while (f < featured.length || o < others.length) {
+      if (f < featured.length) out.push(featured[f++]);
+      const gap = minGap + Math.floor(Math.random() * (maxGap - minGap + 1));
+      for (let k = 0; k < gap && o < others.length; k++) out.push(others[o++]);
+    }
+    return out;
+  }
+
+  const currentYear = new Date().getFullYear();
+
+  function recencyWeight(d) {
+    const age = currentYear - Number(d.year);
+    return age >= 0 && age <= 2 ? 4 - age : 1;
+  }
+
+  function weightedShuffle(arr, weightFn) {
+    return arr
+      .map((d) => ({ d, k: Math.random() ** (1 / weightFn(d)) }))
+      .sort((a, b) => b.k - a.k)
+      .map((x) => x.d);
+  }
+
+  const isRecent = (d) => {
+    const age = currentYear - Number(d.year);
+    return age >= 0 && age <= 2;
+  };
+
+  function recentFirst(arr) {
+    return [
+      ...weightedShuffle(arr.filter(isRecent), recencyWeight),
+      ...shuffle(arr.filter((d) => !isRecent(d))),
+    ];
+  }
+
+  const shuffledData = interleave(
+    recentFirst(data.filter(isFeatured)),
+    recentFirst(data.filter((d) => !isFeatured(d))),
+  );
 
   onMount(() => {
     const params = new URLSearchParams(window.location.search);
@@ -39,8 +93,6 @@
       handleAuthorClick(authorParam, true);
     }
 
-    sortKey = "year";
-    ascending = false;
     mounted = true;
   });
 
@@ -106,7 +158,7 @@
     return next;
   }
 
-  $: filteredData = data.filter((item) => {
+  $: filteredData = shuffledData.filter((item) => {
     const searchText = [
       item.title,
       item.authors?.join(" "),
@@ -731,6 +783,7 @@
   @media screen and (max-width: 768px) {
     .archive {
       width: 98vh;
+      width: 98vw;
       padding: 0 !important;
     }
     table {

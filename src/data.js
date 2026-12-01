@@ -1,6 +1,6 @@
 export default [
     {
-        id: 70,
+        id: 71,
         countrycode: "🌏︎",
         title: "AKF. A Field Lookup for Edible and Non-colonised Edible Plants in Europe",
         url: "https://lsnmst.github.io/ask-ken-fern/",
@@ -17,7 +17,7 @@ export default [
         featureDescription: "A foraging app that maps the edible, and non-colonised edible, plants found around any place in Europe. "
     },
     {
-        id: 69,
+        id: 70,
         countrycode: "🌏︎",
         title: "My Journal of Farming Practices and Logbook for a Poor Memory Person",
         url: "https://lsnmst.github.io/cycles/",
@@ -34,7 +34,7 @@ export default [
         featureDescription: ""
     },
     {
-        id: 68,
+        id: 69,
         countrycode: "CD",
         title: "DRC 1993–2003: Mapping the Mapping Report",
         url: "https://lsnmst.github.io/rapport-mapping-rdc/#lang=fr",
@@ -42,13 +42,30 @@ export default [
         languages: ["Français", "English"],
         location: ["DR Congo"],
         terms: ["Cartography studies"],
-        authors: [ ],
+        authors: [],
         collection: "",
         annotation: "",
         year: "2026",
         featured: "no",
         featureImage: "",
         featureDescription: ""
+    },
+    {
+        id: 68,
+        countrycode: "BR",
+        title: "Architecture that breathes in the wind and observe constellations",
+        url: "https://www.alessandromusetta.com/cloud/arquitetura-que-respira-vento-observa-constelacoes.pdf",
+        type: "Project",
+        languages: ["Português"],
+        location: ["🌏︎"],
+        terms: ["Cultural astronomy", "Architecture"],
+        authors: [],
+        collection: "",
+        annotation: "",
+        year: "2026",
+        featured: "yes",
+        featureImage: "/archive/images/cupula-ema.png",
+        featureDescription: "Six windows to the sky: a design journal for a house conceived with the wind and the constellations of Brazil’s indigenous peoples."
     },
     {
         id: 67,
@@ -143,7 +160,7 @@ export default [
         type: "Project",
         languages: ["Français", "English"],
         location: ["DR Congo"],
-        terms: ["Women right"],
+        terms: ["Women rights"],
         authors: ["Alliance pour la Vie", "Mama Ni Mama"],
         collection: "",
         annotation: "A tribute to the courage of the women from the Kivus 🙏",
@@ -653,7 +670,7 @@ export default [
         type: "Map",
         languages: ["Português"],
         location: ["Brazil"],
-        terms: ["Enviornmental education"],
+        terms: ["Environmental education"],
         authors: ["Giulia Tagliente", "Onda Verde"],
         collection: "Comunidados",
         annotation: "",

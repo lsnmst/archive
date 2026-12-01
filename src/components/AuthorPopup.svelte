@@ -141,6 +141,7 @@
         }
         .popup-content {
             max-width: 90vh;
+            max-width: 90vw;
         }
         .termspopup {
             display: none;

@@ -58,7 +58,12 @@
         {/if}
     </td>
 
-    <td class:highlight={isFeatured} data-label="with" data-authors-cell>
+    <td
+        class="coactors"
+        class:highlight={isFeatured}
+        data-label="with"
+        data-authors-cell
+    >
         {#each item.authors as author, i}
             <span
                 class="clickable"
@@ -69,12 +74,16 @@
         {/each}
     </td>
 
-    <td class:highlight={isFeatured} data-label="">
+    <td class="year" class:highlight={isFeatured} data-label="">
         {item.year}
     </td>
     {#if hasAnnotation}
-        <td class="annotation" data-label="">
-            {item.annotation}
+        <td
+            class="annotation"
+            class:has-annotation={hasAnnotation}
+            data-label=""
+        >
+            {#if hasAnnotation}{item.annotation}{/if}
         </td>
     {/if}
 </tr>
@@ -169,6 +178,26 @@
         background-color: #f2e4ff;
         max-width: 20px;
         max-height: 20px;
+    }
+    td.annotation.has-annotation {
+        background: rgba(208, 255, 228, 1);
+    }
+    td.coactors {
+        width: 11%;
+        min-width: 7rem;
+    }
+    td.coactors .clickable {
+        display: block;
+        margin: 0 0 0.35em;
+        color: #666;
+        overflow-wrap: anywhere;
+    }
+    td.year {
+        width: 1%;
+        white-space: nowrap;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+        font-variant-numeric: tabular-nums; /* le cifre sono tutte larghe uguali, così gli anni restano allineati */
     }
 
     @media (max-width: 768px) {
@@ -267,6 +296,18 @@
         }
         .clickable {
             margin-right: 1em;
+        }
+        td.coactors {
+            width: auto;
+            min-width: 0;
+            font-size: inherit;
+        }
+        td.coactors .clickable {
+            display: inline-block;
+            margin: 0 1em 0 0;
+        }
+        td.year {
+            width: auto;
         }
     }
 </style>
