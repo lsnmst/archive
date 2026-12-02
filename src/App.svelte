@@ -281,95 +281,271 @@
   }
 
   function printArchive() {
-    const printWindow = window.open("", "_blank");
+    const esc = (s) =>
+      String(s ?? "").replace(
+        /[&<>"]/g,
+        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+      );
 
-    // Sort data by year descending
-    const sortedData = data
-      .slice()
-      .sort((a, b) => (b.year || 0) - (a.year || 0));
+    const items = data.slice().sort((a, b) => Number(b.year) - Number(a.year));
+    const years = [...new Set(items.map((d) => d.year))];
+    const today = new Date().toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
 
-    const titlePageHtml = `
-    <div class="title-page" style="page-break-after: always; text-align: center; margin-top: 1vh; border-bottom:1px #ccc solid; margin-bottom: 1rem">
-      <h1 style="font-size: 1.2rem; -webkit-text-stroke-width: 1px;-webkit-text-stroke-color: #444;-webkit-text-fill-color: #f0f0f000;">Alessandro<br></h1>
-      <p style="font-size: 0.8rem; margin-bottom:2vh;">
-        <b>Cartographer, data storyteller and researcher working in solidarity with Indigenous and grassroots communities across Africa and Latin America. I build maps, investigative platforms and participatory tools that put knowledge back in the hands of the people it belongs to.</b>
-        <br/><br /><i>Get in touch</i><br />hello@alessandromusetta.com
-        <br />
-      </p>
-    </div>
-  `;
+    const entry = (item) => {
+      const featured = item.featured?.toLowerCase() === "yes";
+      const authors = Array.isArray(item.authors)
+        ? item.authors
+            .map((a) => a?.trim())
+            .filter(Boolean)
+            .join(", ")
+        : "";
+      const title = item.url
+        ? `<a href="${esc(item.url)}">${esc(item.title)}</a>`
+        : esc(item.title);
+      const img = item.featureImage
+        ? `<img class="thumb" src="${esc(item.featureImage)}" alt="">`
+        : "";
+      const qr = item.url
+        ? `<img class="qr" src="https://quickchart.io/qr?text=${encodeURIComponent(item.url)}&size=150&margin=0" alt="">`
+        : `<span></span>`;
 
-    const entriesHtml = sortedData
-      .map((item, index) => {
-        const authors = item.authors ? item.authors.join(", ") : "";
-        const collection = item.collection || "";
-        const type = item.type || "";
-        const year = item.year || "N/A";
-        const titleText = item.title || "No title";
-        const entryId = item.id || "entry-" + index;
-        const url = item.url || "";
-
-        const titleHtml = url
-          ? `<a href="${url}" target="_blank" rel="noopener noreferrer">${titleText}</a>`
-          : titleText;
-
-        const qrHtml = item.url
-          ? `<div style="flex-shrink:0; text-align:right;">
-             <img src="https://quickchart.io/qr?text=${encodeURIComponent(item.url)}&size=80" 
-            alt="QR code for ${item.title}" 
-            style="width:80px; height:80px;">
-            </div>`
-          : "";
-
-        const featuredImageHtml = item.featureImage
-          ? `<div style="margin-bottom:0.5rem;">
-             <img src="${item.featureImage}" 
-                  alt="Featured image" 
-                  style="max-width:100%; height:auto; filter: grayscale(100%);">
-           </div>`
-          : "";
-
-        return `
-        <div class="entry">
-          ${featuredImageHtml}
-          <p>${year}</p>
-          <p><b>${type}</b></p>
-          <div style="display: flex; justify-content: space-between; align-items: center; gap:0.5rem"><h3>${titleHtml}</h3>${qrHtml}</div>
-          ${authors ? `<p>With: ${authors}</p>` : ""}
-          ${collection ? `<p style="background-color:#80808020;">Collection: <i>${collection}</i></p>` : ""}
+      return `
+      <article class="entry${img ? " has-img" : ""}">
+        ${img}
+        <div class="body">
+          <p class="meta">${esc(item.type)}</p>
+          <h3>${title}</h3>
+          ${featured && item.featureDescription ? `<p class="desc">${item.featureDescription}</p>` : ""}
+          ${authors ? `<p class="with">With ${esc(authors)}</p>` : ""}
+          ${item.collection ? `<p class="coll">${esc(item.collection)}</p>` : ""}
         </div>
-      `;
-      })
+        ${qr}
+      </article>`;
+    };
+
+    // blocchi "piatti" (titolo anno + lavori): lo script li distribuisce nelle pagine
+    const blocks = years
+      .map(
+        (y) =>
+          `<h2 class="year">${esc(y)}</h2>` +
+          items
+            .filter((d) => d.year === y)
+            .map(entry)
+            .join(""),
+      )
       .join("");
 
-    const html = `
-    <html>
-      <head>
-        <title>Alessandro - Amplify voices from marginalised communities</title>
-        <link rel="stylesheet" href="./app.css">
-        <style>
-          body { font-family: Georgia, sans-serif; font-size: 0.75rem; line-height: 1.2; margin: 0.2rem; }
-          .print-layout { column-count: 3; column-gap: 2rem; }
-          .entry { break-inside: avoid; margin-bottom: 1rem; border-bottom: 1px dotted #ccc; padding: 0.25rem; }
-          h3 { font-size: 0.9rem; font-style: italic; margin: 0 0 0.3rem; }
-          p { margin: 0 0 0.2rem; }
-          a { color: black; text-decoration: none; }
-          @media print {@page { size: A1 portrait; margin: 0.25cm;}}
-        </style>
-      </head>
-      <body>
-        <div class="print-layout">
-          ${titlePageHtml}${entriesHtml}
-        </div>
-      </body>
-    </html>
-  `;
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Alessandro — Archive</title>
+  <link href="https://fonts.googleapis.com/css2?family=Libertinus+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: "Libertinus Sans", Georgia, sans-serif;
+      font-size: 9.5pt; line-height: 1.35; color: #333;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    a { color: inherit; text-decoration: none; }
+    p { margin: 0; }
 
-    printWindow.document.write(html);
-    printWindow.document.close();
+    /* barra in alto */
+    .toolbar {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; justify-content: center; align-items: center; gap: 1rem;
+      padding: 0.7rem; background: rgba(249, 250, 246, 0.96); border-bottom: 1px solid #ddd;
+      font-size: 0.95rem; color: #666;
+    }
+    .toolbar button {
+      padding: 0.45em 1.3em; border-radius: 10px; border: 1px solid #666;
+      background: #f9faf6; font: inherit; color: #333; cursor: pointer;
+    }
+    .toolbar button:hover:not(:disabled) { background: #e6e6e6; color: #111; }    
+    .toolbar button:disabled { opacity: 0.4; cursor: wait; }
 
-    // DO NOT call print automatically if you want links clickable
-    // printWindow.onload = () => printWindow.print();
+    /* avviso durante la generazione */
+    .loading {
+      position: fixed; inset: 0; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem;
+      background: #e9e7e2; font-size: 1.3rem; font-style: italic; color: #555;
+    }
+    .loading::after {
+      content: ""; width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid #d0d0d0; border-top-color: #555;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* contenuto sorgente, fuori schermo finché non è impaginato */
+    #source { position: absolute; left: -10000px; top: 0; width: 178mm; }
+
+    /* pagina A4 */
+    .page {
+      position: relative; width: 210mm; height: 297mm;
+      padding: 18mm 16mm 0; background: #fff; overflow: hidden;
+    }
+    .page .content { height: 255mm; overflow: hidden; }
+    .page .footer {
+      position: absolute; left: 16mm; right: 16mm; bottom: 11mm;
+      display: flex; justify-content: space-between;
+      font-size: 7.5pt; color: #999; border-top: 0.5px solid #ddd; padding-top: 2mm;
+    }
+    .page.first .footer { display: none; }
+
+    /* copertina */
+    .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+    .cover h1 {
+      font-size: 54pt; font-style: italic; font-weight: 400; margin: 30mm 0 10mm;
+      letter-spacing: 1px; -webkit-text-stroke: 1px #444; -webkit-text-fill-color: transparent;
+    }
+    .cover .lead { font-size: 14pt; line-height: 1.35; max-width: 125mm; color: #444; }
+    .cover-foot {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm;
+      border-top: 1px solid #ccc; padding-top: 4mm; font-size: 9pt; color: #666;
+    }
+    .cover-foot b { display: block; color: #333; margin-bottom: 1mm; }
+
+    /* anni */
+    h2.year {
+      font-size: 22pt; font-weight: 400; font-style: italic; margin: 8mm 0 3mm;
+      padding-bottom: 2mm; border-bottom: 1.5px solid #222;
+      -webkit-text-stroke: 0.6px #444; -webkit-text-fill-color: transparent;
+    }
+    .cont { font-size: 8pt; font-style: italic; color: #999; padding-bottom: 1.5mm; border-bottom: 1.5px solid #222; }
+    .content > :first-child { margin-top: 0; }
+
+    /* singolo lavoro */
+    .entry {
+      display: grid; grid-template-columns: 1fr 15mm; gap: 5mm;
+      padding: 3.5mm 0; border-bottom: 0.5px dotted #bbb;
+    }
+    .entry.has-img { grid-template-columns: 38mm 1fr 15mm; }
+    .thumb { width: 38mm; height: 26mm; object-fit: cover; display: block; filter: grayscale(100%); }
+    .qr { width: 15mm; height: 15mm; filter: grayscale(100%); }
+    .meta { font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.08em; color: #888; margin-bottom: 1mm; }
+    h3 { font-size: 13.5pt; font-style: italic; font-weight: 400; line-height: 1.1; margin: 0 0 1.5mm; color: #222; }
+    .desc { font-size: 10pt; color: #555; margin-bottom: 1.5mm; }
+    .with { font-size: 8.5pt; color: #666; }
+    .coll {
+      display: inline-block; margin-top: 1.5mm; padding: 0.4mm 2mm;
+      font-size: 8pt; font-style: italic; background: #ececec; border-radius: 2px;
+    }
+
+    /* anteprima a schermo: fogli con bordo + guida dei margini */
+    @media screen {
+      body { background: #e6e6e6; }
+      #pages { display: flex; flex-direction: column; align-items: center; gap: 10mm; padding: 10mm 0 20mm; }
+      .page { border: 1px solid #b9b6ae; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.12); }
+      .page .content { outline: 1px dashed #d4d4d4; }
+    }
+
+    @media print {
+      body { background: none; }
+      .toolbar, .loading, #source { display: none !important; }
+      .page { break-after: page; }
+      .page:last-child { break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span id="status">Generating document…</span>
+    <button id="print" disabled onclick="window.print()">🖨 Print / Save as PDF</button>
+  </div>
+  <div class="loading" id="loading">Generating document…</div>
+
+  <div id="pages"></div>
+
+  <div id="source">
+    <section class="cover">
+      <div>
+        <h1>Alessandro</h1>
+        <p class="lead">Cartographer, data storyteller and researcher working in solidarity with marginalized, traditional and Indigenous communities. I build maps, investigative platforms and participatory tools that put knowledge back in the hands of the people it belongs to.</p>
+      </div>
+      <div class="cover-foot">
+        <p><b>Archive</b>${esc(years.at(-1))}–${esc(years[0])}<br>${items.length} works</p>
+        <p><b>Get in touch</b>hello@alessandromusetta.com<br>alessandro.vado.li</p>
+        <p><b>Printed</b>${today}</p>
+      </div>
+    </section>
+    ${blocks}
+  </div>
+
+  <script>
+    (function () {
+      var pages = document.getElementById("pages");
+
+      function newPage() {
+        var p = document.createElement("div");
+        p.className = "page";
+        p.innerHTML = '<div class="content"></div><div class="footer"><span>Alessandro | Archive</span><span class="num"></span></div>';
+        pages.appendChild(p);
+        return p.querySelector(".content");
+      }
+
+      function paginate() {
+        var blocks = Array.prototype.slice.call(document.getElementById("source").children);
+        var content = newPage();
+        var year = "";
+
+        blocks.forEach(function (b) {
+          if (b.classList.contains("cover")) {
+            content.appendChild(b);
+            content.parentNode.classList.add("first");
+            content = newPage();
+            return;
+          }
+          if (b.tagName === "H2") year = b.textContent;
+
+          content.appendChild(b);
+          if (content.scrollHeight <= content.clientHeight + 1) return;
+
+          // non ci sta: nuova pagina
+          content.removeChild(b);
+          var orphan = content.lastElementChild;
+          var next = newPage();
+          if (orphan && orphan.tagName === "H2") {
+            next.appendChild(orphan); // il titolo dell'anno non resta solo in fondo alla pagina
+          } else if (b.tagName !== "H2") {
+            var c = document.createElement("p");
+            c.className = "cont";
+            c.textContent = year + " — continued";
+            next.appendChild(c);
+          }
+          next.appendChild(b);
+          content = next;
+        });
+
+        var all = pages.querySelectorAll(".page");
+        all.forEach(function (p, i) {
+          p.querySelector(".num").textContent = (i + 1) + " / " + all.length;
+        });
+
+        document.getElementById("loading").remove();
+        document.getElementById("status").textContent = all.length + " A4 pages";
+        document.getElementById("print").disabled = false;
+      }
+
+      // aspetta immagini e font, altrimenti le misure sono sbagliate
+      window.addEventListener("load", function () {
+        (document.fonts ? document.fonts.ready : Promise.resolve()).then(paginate);
+      });
+    })();
+  <\/script>
+</body>
+</html>`;
+
+    const w = window.open("", "_blank");
+    w.document.write(html);
+    w.document.close();
   }
 </script>
 
@@ -460,18 +636,19 @@
       <tr>
         <th class="non-sortable">Collection</th>
         <th class="sortable" on:click={() => sortBy("type")}>
-          Type <span>{sortKey === "type" ? (ascending ? "▲" : "▼") : "▲▼"}</span
-          >
+          Type <span>
+            {sortKey === "type" ? (ascending ? "▲" : "▼") : "▲▼"}
+          </span>
         </th>
         <th class="sortable" on:click={() => sortBy("terms")}>
-          Terms <span
-            >{sortKey === "terms" ? (ascending ? "▲" : "▼") : "▲▼"}</span
-          >
+          Terms <span>
+            {sortKey === "terms" ? (ascending ? "▲" : "▼") : "▲▼"}
+          </span>
         </th>
         <th class="sortable" on:click={() => sortBy("title")}>
-          Title <span
-            >{sortKey === "title" ? (ascending ? "▲" : "▼") : "▲▼"}</span
-          >
+          Title <span>
+            {sortKey === "title" ? (ascending ? "▲" : "▼") : "▲▼"}
+          </span>
         </th>
         <th class="non-sortable"> Co-actors</th>
         <th class="sortable" on:click={() => sortBy("year")}>
@@ -534,8 +711,10 @@
   </p>
   <p style="font-size: 0.9rem;">
     <b>Get in touch</b><br />hello@alessandromusetta.com <br /><a
-      href="/archive/HgauJwTzvNjsxVS2P3oJX.asc">PGP KEY</a
-    ><br />FINGERPRINT: D43A CD45 175E 79EA F11F D448 C90C 1302 EDCB 1889
+      href="/archive/HgauJwTzvNjsxVS2P3oJX.asc"
+    >
+      PGP KEY
+    </a><br />FINGERPRINT: D43A CD45 175E 79EA F11F D448 C90C 1302 EDCB 1889
     <br /><br />
   </p>
 </div>
@@ -554,14 +733,17 @@
     <a
       target="_blank"
       href="https://localcontexts.org/notice/open-to-collaborate/"
-      >Read more here</a
-    >.
+    >
+      Read more here
+    </a>.
   </p>
   <p>
     Archive design is inspired by <a
       target="_blank"
-      href="https://rectangle.design/">Rectangle</a
+      href="https://rectangle.design/"
     >
+      Rectangle
+    </a>
     studio. Code is published on
     <a target="_blank" href="https://github.com/lsnmst/archive">GitHub</a>. The
     answer to the question <i>Why an archive instead of a promo?</i> is inspired
@@ -572,8 +754,8 @@
 
     <br /><br /><br /><br />
     <button on:click={printArchive}>
-      🖨 If you are looking for a portfolio,<br />please print the archive here</button
-    >
+      🖨 If you are looking for a portfolio,<br />please print the archive here
+    </button>
   </p>
 </div>
 
